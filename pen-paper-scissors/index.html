@@ -1,0 +1,331 @@
+<!--
+Pen Paper Scissors (Responsive)
+File: Pen Paper Scissors - responsive.html
+
+README:
+- Open this file in any modern browser to play.
+- Mobile-friendly and responsive.
+- Click or tap Rock / Paper / Scissors (or press R / P / S keys) to play.
+- Features: animated computer choice, score, best-of mode, reset, accessible labels.
+
+If you want: dark mode toggle, two-player local mode, sound effects, or a smaller UI for embedding — tell me and I'll update.
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pen • Paper • Scissors — Responsive</title>
+  <style>
+    :root{
+      --bg:#f6f8fb; --card:#ffffff; --muted:#6b7280; --accent:#0ea5a4; --success:#16a34a; --danger:#ef4444; --glass: rgba(255,255,255,0.7);
+      --shadow: 0 6px 18px rgba(15,23,42,0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg,#f8fafc, #eef2f7); padding:24px; color:#0f172a;
+    }
+
+    .game-wrap{
+      width:100%; max-width:820px; background:var(--card); border-radius:18px; box-shadow:var(--shadow); padding:20px; display:grid; grid-template-columns:1fr 320px; gap:18px;
+    }
+
+    header{grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px}
+    .title{display:flex; gap:12px; align-items:center}
+    .logo{font-size:20px; font-weight:700;}
+    .subtitle{color:var(--muted); font-size:13px}
+
+    /* Left column */
+    .play-area{padding:14px; border-radius:12px; background:linear-gradient(180deg, rgba(14,165,164,0.04), rgba(14,165,164,0.02)); min-height:320px; display:flex; flex-direction:column; gap:12px}
+
+    .choices{display:flex; gap:12px; justify-content:center; align-items:center; flex-wrap:wrap}
+    .choice-btn{appearance:none; border:2px solid transparent; background:var(--glass); min-width:110px; min-height:110px; border-radius:12px; font-size:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; cursor:pointer; transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease}
+    .choice-btn:active{transform:translateY(2px)}
+    .choice-btn[data-choice="rock"]{border-color:rgba(99,102,241,0.12)}
+    .choice-btn[data-choice="paper"]{border-color:rgba(6,182,212,0.12)}
+    .choice-btn[data-choice="scissors"]{border-color:rgba(249,115,22,0.12)}
+    .choice-emoji{font-size:38px}
+    .choice-label{font-size:14px; color:var(--muted)}
+
+    .result-board{display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px; border-radius:10px; background:rgba(15,23,42,0.02)}
+    .status{font-weight:700}
+    .sub{color:var(--muted); font-size:13px}
+
+    /* Right column */
+    .sidebar{padding:14px; border-radius:12px; background:linear-gradient(180deg, rgba(15,23,42,0.02), rgba(15,23,42,0.01)); display:flex; flex-direction:column; gap:12px}
+    .score{display:flex; gap:12px; align-items:center; justify-content:space-between}
+    .score-col{flex:1; text-align:center}
+    .score-num{font-size:34px; font-weight:800}
+    .label{color:var(--muted); font-size:13px}
+
+    .computer-area{display:flex; gap:12px; align-items:center; justify-content:center; padding:8px}
+    .computer-card{width:120px; height:120px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:40px; background:linear-gradient(180deg,#fff, #f8fafc); box-shadow:0 6px 14px rgba(2,6,23,0.06)}
+    .pulse{animation:pulse 1s infinite}
+    @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+    .controls{display:flex; gap:8px; align-items:center}
+    .btn{padding:10px 12px; background:transparent; border:1px solid rgba(15,23,42,0.06); border-radius:10px; cursor:pointer}
+    .primary{background:var(--accent); color:white; border:none}
+
+    footer{grid-column:1/-1; text-align:center; color:var(--muted); font-size:13px}
+
+    /* responsive */
+    @media (max-width:900px){
+      .game-wrap{grid-template-columns:1fr;}
+      .sidebar{order:2}
+      .play-area{order:1}
+    }
+
+    @media (max-width:420px){
+      .choice-btn{min-width:90px; min-height:90px; font-size:18px}
+      .computer-card{width:92px; height:92px; font-size:32px}
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap" role="application" aria-label="Pen Paper Scissors game">
+    <header>
+      <div class="title">
+        <div class="logo">✂️ Pen • Paper • Scissors</div>
+        <div class="subtitle">Tap/click a choice or press R / P / S</div>
+      </div>
+      <div class="controls">
+        <label for="bestOf">Best of</label>
+        <select id="bestOf" aria-label="best of matches">
+          <option value="1">1</option>
+          <option value="3" selected>3</option>
+          <option value="5">5</option>
+          <option value="7">7</option>
+        </select>
+        <button id="reset" class="btn" title="Reset scores">Reset</button>
+      </div>
+    </header>
+
+    <section class="play-area">
+      <div class="choices" role="radiogroup" aria-label="Pick your move">
+        <button class="choice-btn" data-choice="rock" aria-pressed="false" title="Rock (press R)">
+          <div class="choice-emoji">✊</div>
+          <div class="choice-label">Rock</div>
+        </button>
+
+        <button class="choice-btn" data-choice="paper" aria-pressed="false" title="Paper (press P)">
+          <div class="choice-emoji">✋</div>
+          <div class="choice-label">Paper</div>
+        </button>
+
+        <button class="choice-btn" data-choice="scissors" aria-pressed="false" title="Scissors (press S)">
+          <div class="choice-emoji">✌️</div>
+          <div class="choice-label">Scissors</div>
+        </button>
+      </div>
+
+      <div class="result-board" aria-live="polite">
+        <div>
+          <div class="status" id="status">Make your move</div>
+          <div class="sub" id="sub">First to win the selected best-of series.</div>
+        </div>
+        <div style="text-align:right">
+          <div class="sub">Round <span id="round">0</span></div>
+          <div class="sub">Target wins: <span id="target">2</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; justify-content:center; align-items:center; flex-wrap:wrap">
+        <div style="min-width:220px; text-align:center; color:var(--muted)">
+          <div style="font-weight:700">Your move</div>
+          <div id="userChoice" style="font-size:32px; margin-top:8px">—</div>
+        </div>
+
+        <div style="min-width:220px; text-align:center; color:var(--muted)">
+          <div style="font-weight:700">Computer</div>
+          <div id="computerChoice" style="font-size:32px; margin-top:8px">—</div>
+        </div>
+      </div>
+
+    </section>
+
+    <aside class="sidebar">
+      <div class="score">
+        <div class="score-col">
+          <div class="label">You</div>
+          <div class="score-num" id="playerScore">0</div>
+        </div>
+        <div class="score-col">
+          <div class="label">Draws</div>
+          <div class="score-num" id="draws">0</div>
+        </div>
+        <div class="score-col">
+          <div class="label">Computer</div>
+          <div class="score-num" id="computerScore">0</div>
+        </div>
+      </div>
+
+      <div class="computer-area">
+        <div class="computer-card" id="computerCard">?</div>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center; justify-content:space-between">
+        <button id="undo" class="btn" title="Undo last round (not persistent)">Undo</button>
+        <button id="autoPlay" class="btn">Auto Play</button>
+        <button id="explain" class="btn">How to Win</button>
+      </div>
+    </aside>
+
+    <footer></footer>
+  </div>
+
+  <script>
+    (function(){
+      const choices = ['rock','paper','scissors'];
+      const mapEmoji = {rock:'✊', paper:'✋', scissors:'✌️'};
+      const buttons = Array.from(document.querySelectorAll('.choice-btn'));
+      const playerChoiceEl = document.getElementById('userChoice');
+      const computerChoiceEl = document.getElementById('computerChoice');
+      const computerCard = document.getElementById('computerCard');
+      const playerScoreEl = document.getElementById('playerScore');
+      const computerScoreEl = document.getElementById('computerScore');
+      const drawsEl = document.getElementById('draws');
+      const statusEl = document.getElementById('status');
+      const subEl = document.getElementById('sub');
+      const roundEl = document.getElementById('round');
+      const targetEl = document.getElementById('target');
+      const bestOfEl = document.getElementById('bestOf');
+
+      let playerScore = 0, computerScore = 0, draws = 0, round = 0;
+      let history = [];
+      let autoPlayId = null;
+
+      function reset(full=true){
+        playerScore = computerScore = draws = round = 0;
+        history = [];
+        playerScoreEl.textContent = 0; computerScoreEl.textContent = 0; drawsEl.textContent = 0; roundEl.textContent = 0;
+        playerChoiceEl.textContent = '—'; computerChoiceEl.textContent = '—'; computerCard.textContent='?';
+        statusEl.textContent = 'Make your move'; subEl.textContent = 'First to win the selected best-of series.';
+        if(full) stopAutoPlay();
+      }
+
+      function randChoice(){
+        return choices[Math.floor(Math.random()*choices.length)];
+      }
+
+      function getWinner(p, c){
+        if(p === c) return 'draw';
+        if((p==='rock' && c==='scissors') || (p==='paper' && c==='rock') || (p==='scissors' && c==='paper')) return 'player';
+        return 'computer';
+      }
+
+      function updateTarget(){
+        const best = parseInt(bestOfEl.value,10) || 3;
+        const target = Math.floor(best/2) + 1;
+        targetEl.textContent = target;
+      }
+
+      function playRound(playerChoice){
+        // show user choice immediately
+        playerChoiceEl.textContent = mapEmoji[playerChoice];
+        buttons.forEach(b => b.setAttribute('aria-pressed','false'));
+        const btn = buttons.find(b => b.dataset.choice === playerChoice);
+        if(btn) btn.setAttribute('aria-pressed','true');
+
+        // animate computer "thinking"
+        let ticks = 8; computerCard.classList.add('pulse');
+        computerCard.textContent = '';
+        let anim = setInterval(()=>{
+          computerCard.textContent = mapEmoji[randChoice()];
+          ticks--; if(ticks<=0){ clearInterval(anim); computerCard.classList.remove('pulse'); finish(); }
+        },80);
+
+        function finish(){
+          const computerChoice = randChoice();
+          computerChoiceEl.textContent = mapEmoji[computerChoice];
+          computerCard.textContent = mapEmoji[computerChoice];
+
+          const winner = getWinner(playerChoice, computerChoice);
+          round++;
+          roundEl.textContent = round;
+
+          if(winner === 'player'){ playerScore++; playerScoreEl.textContent = playerScore; statusEl.textContent = 'You won this round!'; statusEl.style.color=''; }
+          else if(winner === 'computer'){ computerScore++; computerScoreEl.textContent = computerScore; statusEl.textContent = 'Computer won this round.'; statusEl.style.color=''; }
+          else { draws++; drawsEl.textContent = draws; statusEl.textContent = 'It\'s a draw.'; }
+
+          history.push({player:playerChoice, computer:computerChoice, winner});
+
+          // check series finished
+          const best = parseInt(bestOfEl.value,10) || 3;
+          const target = Math.floor(best/2) + 1;
+          targetEl.textContent = target;
+
+          if(playerScore >= target || computerScore >= target || round >= best){
+            endSeries();
+          }
+        }
+      }
+
+      function endSeries(){
+        const best = parseInt(bestOfEl.value,10) || 3;
+        const target = Math.floor(best/2) + 1;
+        if(playerScore > computerScore){ statusEl.textContent = `You won the series ${playerScore} — ${computerScore}!`; statusEl.style.color = 'var(--success)'; }
+        else if(computerScore > playerScore){ statusEl.textContent = `Computer won the series ${computerScore} — ${playerScore}.`; statusEl.style.color = 'var(--danger)'; }
+        else { statusEl.textContent = `Series ended ${playerScore} — ${computerScore}.`; statusEl.style.color = 'var(--muted)'; }
+        subEl.textContent = `Best of ${best} finished. Change 'Best of' or Reset to play again.`;
+        stopAutoPlay();
+      }
+
+      // attach events
+      buttons.forEach(btn => btn.addEventListener('click', ()=> playRound(btn.dataset.choice)));
+
+      document.getElementById('reset').addEventListener('click', ()=> reset(true));
+
+      bestOfEl.addEventListener('change', ()=>{ updateTarget(); reset(false); });
+      updateTarget();
+
+      // Undo: remove last history entry
+      document.getElementById('undo').addEventListener('click', ()=>{
+        if(!history.length) return;
+        const last = history.pop();
+        // revert counters
+        round = Math.max(0, round - 1);
+        roundEl.textContent = round;
+        if(last.winner === 'player') playerScore = Math.max(0, playerScore - 1);
+        else if(last.winner === 'computer') computerScore = Math.max(0, computerScore - 1);
+        else draws = Math.max(0, draws - 1);
+        playerScoreEl.textContent = playerScore; computerScoreEl.textContent = computerScore; drawsEl.textContent = draws;
+        statusEl.textContent = 'Last round undone.';
+      });
+
+      // How to Win explanation
+      document.getElementById('explain').addEventListener('click', ()=>{
+        alert('Rock beats Scissors, Scissors beats Paper, Paper beats Rock. Try to predict the computer by varying your moves.\nKeyboard: R = Rock, P = Paper, S = Scissors.');
+      });
+
+      // Auto Play
+      function stopAutoPlay(){ if(autoPlayId){ clearInterval(autoPlayId); autoPlayId = null; document.getElementById('autoPlay').textContent = 'Auto Play'; }}
+      document.getElementById('autoPlay').addEventListener('click', ()=>{
+        if(autoPlayId){ stopAutoPlay(); return; }
+        document.getElementById('autoPlay').textContent = 'Stop';
+        autoPlayId = setInterval(()=>{
+          const choice = randChoice(); playRound(choice);
+        }, 900);
+      });
+
+      // keyboard support
+      window.addEventListener('keydown', (e)=>{
+        const key = e.key.toLowerCase();
+        if(key === 'r') playRound('rock');
+        if(key === 'p') playRound('paper');
+        if(key === 's') playRound('scissors');
+      });
+
+      // small accessibility: focus styles
+      buttons.forEach(b => b.addEventListener('focus', ()=> b.style.boxShadow='0 6px 18px rgba(2,6,23,0.06)') );
+      buttons.forEach(b => b.addEventListener('blur', ()=> b.style.boxShadow='none') );
+
+      // initialize
+      reset();
+    })();
+  </script>
+</body>
+</html>
